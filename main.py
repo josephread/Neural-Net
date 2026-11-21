@@ -263,18 +263,38 @@ def submit_img():
     for p in line_path:
         img.line(p, fill="white", width=15, joint="curve")
     cropImg = image.crop(image.getbbox())
-    print(str(cropImg.size))
+    # take bbox, get width/height, derive stroke size from that 
+    bbox = image.getbbox() 
+    normalised_width = abs(bbox[0] - bbox[2])
+    normalised_height = abs(bbox[1] - bbox[3])
+    print(f"normalised_width: {normalised_width}, normalised_height: {normalised_height}")
+    magic_number = 0.00035
+    normalised_stroke_size = int(13+(normalised_height*normalised_width) * magic_number)
+    print(f"stroke size: {normalised_stroke_size}")
+
+    image = Image.new("L", (w, h), 0)
+    img = ImageDraw.Draw(image)
+    for p in line_path:
+        img.line(p, fill="white", width=normalised_stroke_size, joint="curve")
+    cropImg = image.crop(image.getbbox())
+
+    print(cropImg.size)
 
     if cropImg.width >= cropImg.height:
         x = 20
         y = int(20 * (cropImg.height / cropImg.width))
+        # y = 20 * (cropImg.height // cropImg.width)
     else:
-        x = int(20 * (cropImg.width / cropImg.height))
+        x = int(20 * (cropImg.width / cropImg.height))    
+        # x = 20 * (cropImg.width // cropImg.height)
         y = 20
 
+    cropImg.show()
     numImg = cropImg.resize([x, y])
+    numImg.show()
     finalImg = Image.new("L", (28, 28), 0)
     finalImg.paste(numImg, (((28 - x) // 2), ((28 - y) // 2)))
+    #finalImg.show()
     a = np.array(finalImg, dtype=np.float32).flatten() / 255
     guess, certainty = testInd(a)
 
